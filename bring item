@@ -1,0 +1,270 @@
+
+-- ULTIMATE HUB
+-- DEAD RAILS EDITION
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UIS = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local remote = ReplicatedStorage:WaitForChild("UltimateHubBringItem")
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "UltimateHub"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local main = Instance.new("Frame")
+main.Size = UDim2.new(0, 420, 0, 390)
+main.Position = UDim2.new(0.5, -210, 0.5, -195)
+main.BackgroundColor3 = Color3.fromRGB(20, 22, 30)
+main.Parent = gui
+
+Instance.new("UICorner", main).CornerRadius =
+    UDim.new(0, 12)
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -50, 0, 45)
+title.BackgroundTransparency = 1
+title.Text = "ULTIMATE HUB | DEAD RAILS"
+title.TextColor3 = Color3.fromRGB(60, 180, 255)
+title.TextSize = 19
+title.Font = Enum.Font.GothamBold
+title.Parent = main
+
+local minimize = Instance.new("TextButton")
+minimize.Size = UDim2.new(0, 40, 0, 35)
+minimize.Position = UDim2.new(1, -43, 0, 5)
+minimize.Text = "-"
+minimize.TextSize = 24
+minimize.Parent = main
+
+local tabs = Instance.new("Frame")
+tabs.Size = UDim2.new(0, 115, 1, -55)
+tabs.Position = UDim2.new(0, 5, 0, 50)
+tabs.BackgroundColor3 = Color3.fromRGB(30, 33, 44)
+tabs.Parent = main
+
+local content = Instance.new("Frame")
+content.Size = UDim2.new(1, -135, 1, -60)
+content.Position = UDim2.new(0, 125, 0, 50)
+content.BackgroundTransparency = 1
+content.Parent = main
+
+local function makeButton(parent, text, pos, size)
+    local button = Instance.new("TextButton")
+    button.Size = size
+    button.Position = pos
+    button.Text = text
+    button.TextColor3 = Color3.new(1,1,1)
+    button.BackgroundColor3 = Color3.fromRGB(40, 90, 145)
+    button.Font = Enum.Font.GothamBold
+    button.TextSize = 14
+    button.Parent = parent
+
+    Instance.new("UICorner", button)
+    return button
+end
+
+local function clearContent()
+    for _, child in ipairs(content:GetChildren()) do
+        child:Destroy()
+    end
+end
+
+local function dashboard()
+    clearContent()
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, 0, 0, 70)
+    label.BackgroundTransparency = 1
+    label.Text = "Welcome to Ultimate Hub!\nDead Rails Edition"
+    label.TextColor3 = Color3.new(1,1,1)
+    label.TextSize = 17
+    label.Font = Enum.Font.GothamBold
+    label.Parent = content
+end
+
+local function bringItem()
+    clearContent()
+
+    local search = Instance.new("TextBox")
+    search.Size = UDim2.new(1, -10, 0, 38)
+    search.Position = UDim2.new(0, 5, 0, 5)
+    search.PlaceholderText = "Search items..."
+    search.Text = ""
+    search.TextSize = 15
+    search.TextColor3 = Color3.new(1,1,1)
+    search.BackgroundColor3 = Color3.fromRGB(38, 42, 55)
+    search.Parent = content
+
+    Instance.new("UICorner", search)
+
+    local list = Instance.new("ScrollingFrame")
+    list.Size = UDim2.new(1, -10, 0, 210)
+    list.Position = UDim2.new(0, 5, 0, 50)
+    list.BackgroundColor3 = Color3.fromRGB(28, 31, 42)
+    list.ScrollBarThickness = 5
+    list.CanvasSize = UDim2.new(0,0,0,0)
+    list.Parent = content
+
+    local layout = Instance.new("UIListLayout")
+    layout.Padding = UDim.new(0, 5)
+    layout.Parent = list
+
+    local selectedItem
+
+    local status = Instance.new("TextLabel")
+    status.Size = UDim2.new(1, -10, 0, 35)
+    status.Position = UDim2.new(0, 5, 0, 270)
+    status.BackgroundTransparency = 1
+    status.Text = "Select an item"
+    status.TextColor3 = Color3.new(1,1,1)
+    status.Parent = content
+
+    local bring = makeButton(
+        content,
+        "BRING ITEM",
+        UDim2.new(0, 5, 0, 310),
+        UDim2.new(1, -10, 0, 40)
+    )
+
+    local items = {
+        "Bandage", "Medkit", "Coal", "Wood",
+        "Iron", "Gold", "Ammo", "Rifle",
+        "Revolver", "Food", "Water"
+    }
+
+    local function updateList()
+        for _, child in ipairs(list:GetChildren()) do
+            if child:IsA("TextButton") then
+                child:Destroy()
+            end
+        end
+
+        for _, name in ipairs(items) do
+            if name:lower():find(search.Text:lower(), 1, true) then
+                local button = makeButton(
+                    list,
+                    name,
+                    UDim2.new(),
+                    UDim2.new(1, -8, 0, 35)
+                )
+
+                button.MouseButton1Click:Connect(function()
+                    selectedItem = name
+                    status.Text = "Selected: " .. name
+                end)
+            end
+        end
+
+        task.defer(function()
+            list.CanvasSize = UDim2.new(
+                0, 0, 0, layout.AbsoluteContentSize.Y + 5
+            )
+        end)
+    end
+
+    search:GetPropertyChangedSignal("Text"):Connect(updateList)
+
+    bring.MouseButton1Click:Connect(function()
+        if not selectedItem then
+            status.Text = "Select an item first!"
+            return
+        end
+
+        local success, result = pcall(function()
+            return remote:InvokeServer(selectedItem)
+        end)
+
+        if success then
+            status.Text = result and "Item added!" or "Failed: " .. tostring(result)
+        else
+            status.Text = "Server request failed"
+        end
+    end)
+
+    updateList()
+end
+
+local function settings()
+    clearContent()
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, 0, 0, 50)
+    label.BackgroundTransparency = 1
+    label.Text = "ULTIMATE HUB SETTINGS"
+    label.TextColor3 = Color3.new(1,1,1)
+    label.TextSize = 16
+    label.Parent = content
+
+    local close = makeButton(
+        content,
+        "CLOSE MENU",
+        UDim2.new(0, 5, 0, 70),
+        UDim2.new(1, -10, 0, 40)
+    )
+
+    close.MouseButton1Click:Connect(function()
+        gui:Destroy()
+    end)
+end
+
+makeButton(tabs, "Dashboard", UDim2.new(0,5,0,10),
+    UDim2.new(1,-10,0,40)).MouseButton1Click:Connect(dashboard)
+
+makeButton(tabs, "Bring Item", UDim2.new(0,5,0,60),
+    UDim2.new(1,-10,0,40)).MouseButton1Click:Connect(bringItem)
+
+makeButton(tabs, "Settings", UDim2.new(0,5,0,110),
+    UDim2.new(1,-10,0,40)).MouseButton1Click:Connect(settings)
+
+local minimized = false
+
+minimize.MouseButton1Click:Connect(function()
+    minimized = not minimized
+    tabs.Visible = not minimized
+    content.Visible = not minimized
+    main.Size = minimized
+        and UDim2.new(0,420,0,50)
+        or UDim2.new(0,420,0,390)
+    minimize.Text = minimized and "+" or "-"
+end)
+
+-- Draggable menu
+local dragging = false
+local dragStart
+local startPos
+
+title.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = main.Position
+    end
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if dragging and (
+        input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch
+    ) then
+        local delta = input.Position - dragStart
+        main.Position = UDim2.new(
+            startPos.X.Scale,
+            startPos.X.Offset + delta.X,
+            startPos.Y.Scale,
+            startPos.Y.Offset + delta.Y
+        )
+    end
+end)
+
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end)
+
+dashboard()
